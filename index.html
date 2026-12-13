@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>My Fitness Progress</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">O TEU DIÁRIO DE TREINO</p>
+      <h1>My Fitness <span>Progress</span></h1>
+    </div>
+    <div class="top-actions">
+      <button class="button secondary" id="exportBtn">Exportar cópia</button>
+      <label class="button secondary file-label" for="importFile">Importar cópia</label>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">ACOMPANHA A TUA EVOLUÇÃO</p>
+        <h2>Pequenos passos.<br><span>Progresso consistente.</span></h2>
+        <p class="muted">Regista os teus treinos e consulta o teu histórico num só lugar.</p>
+      </div>
+      <div class="welcome-mark" aria-hidden="true">↗</div>
+    </section>
+
+    <section class="stats-grid" aria-label="Resumo">
+      <article class="stat-card"><span class="stat-label">Último peso</span><strong id="latestWeight">—</strong><small>kg</small></article>
+      <article class="stat-card"><span class="stat-label">Registos de peso</span><strong id="weightCount">0</strong><small>no total</small></article>
+      <article class="stat-card"><span class="stat-label">Treinos guardados</span><strong id="workoutCount">0</strong><small>no total</small></article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ACOMPANHAMENTO</p><h3>Evolução do peso</h3></div>
+        </div>
+        <div class="chart-wrap"><canvas id="weightChart" aria-label="Gráfico de evolução do peso"></canvas></div>
+        <p class="hint">O gráfico mostra apenas os valores que decidires registar.</p>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">NOVO REGISTO</p><h3>Registar peso</h3></div></div>
+        <form id="weightForm" class="form-stack">
+          <label>Data<input type="date" id="weightDate" required></label>
+          <label>Peso (kg)<input type="number" id="weightValue" min="1" max="300" step="0.1" placeholder="Ex.: 70,5" required></label>
+          <button class="button primary" type="submit">Guardar peso</button>
+        </form>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">DIÁRIO DE ATIVIDADE</p><h3>Adicionar treino</h3></div>
+      </div>
+      <form id="workoutForm" class="workout-form">
+        <label>Data<input type="date" id="workoutDate" required></label>
+        <label>Exercício<input type="text" id="exerciseName" maxlength="60" placeholder="Ex.: Chest Press" required></label>
+        <label>Carga (kg)<input type="number" id="exerciseLoad" min="0" max="1000" step="0.5" placeholder="Ex.: 40"></label>
+        <label>Séries<input type="number" id="exerciseSets" min="1" max="30" value="4" required></label>
+        <label>Repetições<input type="number" id="exerciseReps" min="1" max="100" value="10" required></label>
+        <button class="button primary" type="submit">Adicionar exercício</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data</th><th>Exercício</th><th>Carga</th><th>Séries × reps</th><th></th></tr></thead>
+          <tbody id="workoutRows"><tr><td colspan="5" class="empty">Ainda não há treinos registados.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">HISTÓRICO</p><h3>Registos de peso</h3></div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data</th><th>Peso</th><th></th></tr></thead>
+          <tbody id="weightRows"><tr><td colspan="3" class="empty">Ainda não há pesos registados.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="privacy-note"><span>🔒</span> Os teus registos ficam guardados neste navegador, neste dispositivo. Exporta uma cópia de segurança regularmente.</p>
+  </main>
+
+  <footer>My Fitness Progress <span>·</span> Os teus dados, no teu dispositivo.</footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
