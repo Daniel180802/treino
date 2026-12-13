@@ -1,137 +1,251 @@
-const STORAGE_KEY = "myFitnessProgress.v1";
-let data = loadData();
-let chart = null;
 
-const $ = (id) => document.getElementById(id);
-const today = new Date().toISOString().slice(0, 10);
-$("weightDate").value = today;
-$("workoutDate").value = today;
+const KEY = "fitnessProgress";
+let weights = JSON.parse(localStorage.getItem(KEY) || "[]");
 
-function loadData() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    return { weights: Array.isArray(saved.weights) ? saved.weights : [], workouts: Array.isArray(saved.workouts) ? saved.workouts : [] };
-  } catch {
-    return { weights: [], workouts: [] };
-  }
-}
-function saveData() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  render();
-}
-function showToast(message) {
-  const toast = $("toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2300);
-}
-function formatDate(value) {
-  if (!value) return "—";
-  return new Date(value + "T12:00:00").toLocaleDateString("pt-PT");
-}
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
-}
-function render() {
-  const weights = [...data.weights].sort((a,b) => a.date.localeCompare(b.date));
-  const workouts = [...data.workouts].sort((a,b) => b.date.localeCompare(a.date));
-  $("latestWeight").textContent = weights.length ? Number(weights.at(-1).value).toLocaleString("pt-PT",{maximumFractionDigits:1}) : "—";
-  $("weightCount").textContent = weights.length;
-  $("workoutCount").textContent = workouts.length;
+const $ = id => document.getElementById(id);
 
-  $("weightRows").innerHTML = weights.length ? [...weights].reverse().map(w =>
-    `<tr><td>${formatDate(w.date)}</td><td>${Number(w.value).toLocaleString("pt-PT")} kg</td><td><button class="delete-btn" data-type="weight" data-id="${w.id}">Apagar</button></td></tr>`
-  ).join("") : '<tr><td colspan="3" class="empty">Ainda não há pesos registados.</td></tr>';
+$("weightDate").value = new Date().toISOString().slice(0, 10);
 
-  $("workoutRows").innerHTML = workouts.length ? workouts.map(w =>
-    `<tr><td>${formatDate(w.date)}</td><td>${escapeHtml(w.name)}</td><td>${w.load === "" ? "—" : `${Number(w.load).toLocaleString("pt-PT")} kg`}</td><td>${w.sets} × ${w.reps}</td><td><button class="delete-btn" data-type="workout" data-id="${w.id}">Apagar</button></td></tr>`
-  ).join("") : '<tr><td colspan="5" class="empty">Ainda não há treinos registados.</td></tr>';
+let weightChart;
+let yearChart;
 
-  renderChart(weights);
+function save() {
+    localStorage.setItem(KEY, JSON.stringify(weights));
+    render();
 }
-function renderChart(weights) {
-  if (typeof Chart === "undefined") return;
-  const ctx = $("weightChart").getContext("2d");
-  if (chart) chart.destroy();
-  chart = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels: weights.map(w => formatDate(w.date)),
-      datasets: [{ data: weights.map(w => Number(w.value)), borderColor: "#a3e635", backgroundColor: "rgba(163,230,53,.12)", fill: true, tension: .3, pointRadius: 4, pointBackgroundColor: "#a3e635" }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        x: { ticks: { color: "#98a6bb", maxTicksLimit: 6 }, grid: { color: "rgba(152,166,187,.08)" } },
-        y: { ticks: { color: "#98a6bb" }, grid: { color: "rgba(152,166,187,.10)" } }
-      }
-    }
-  });
+
+function monthlyData() {
+    const months = {};
+
+    weights.forEach(item => {
+        const month = item.date.slice(0, 7);
+
+        if (!months[month]) {
+            months[month] = [];
+        }
+
+        months[month].push(Number(item.value));
+    });
+
+    return Object.entries(months).map(([month, values]) => ({
+        month,
+        count: values.length,
+        average: values.reduce((a, b) => a + b, 0) / values.length
+    })).sort((a, b) => a.month.localeCompare(b.month));
 }
-$("weightForm").addEventListener("submit", event => {
-  event.preventDefault();
-  const date = $("weightDate").value;
-  const value = Number($("weightValue").value);
-  if (!date || !Number.isFinite(value) || value <= 0) return;
-  data.weights.push({ id: crypto.randomUUID(), date, value });
-  $("weightValue").value = "";
-  saveData();
-  showToast("Peso guardado!");
-});
-$("workoutForm").addEventListener("submit", event => {
-  event.preventDefault();
-  const workout = {
-    id: crypto.randomUUID(),
-    date: $("workoutDate").value,
-    name: $("exerciseName").value.trim(),
-    load: $("exerciseLoad").value,
-    sets: Number($("exerciseSets").value),
-    reps: Number($("exerciseReps").value)
-  };
-  if (!workout.date || !workout.name || workout.sets < 1 || workout.reps < 1) return;
-  data.workouts.push(workout);
-  $("exerciseName").value = "";
-  $("exerciseLoad").value = "";
-  saveData();
-  showToast("Exercício guardado!");
-});
-document.addEventListener("click", event => {
-  const button = event.target.closest("[data-type][data-id]");
-  if (!button) return;
-  const key = button.dataset.type === "weight" ? "weights" : "workouts";
-  data[key] = data[key].filter(item => item.id !== button.dataset.id);
-  saveData();
-  showToast("Registo apagado.");
-});
-$("exportBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `my-fitness-progress-backup-${today}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast("Cópia de segurança exportada!");
-});
-$("importFile").addEventListener("change", async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  try {
-    const imported = JSON.parse(await file.text());
-    if (!Array.isArray(imported.weights) || !Array.isArray(imported.workouts)) throw new Error("invalid");
-    if (!confirm("Importar esta cópia vai substituir os registos atuais. Queres continuar?")) return;
-    data = {
-      weights: imported.weights.filter(x => x && x.date && Number.isFinite(Number(x.value))).map(x => ({ id: x.id || crypto.randomUUID(), date: x.date, value: Number(x.value) })),
-      workouts: imported.workouts.filter(x => x && x.date && x.name).map(x => ({ id: x.id || crypto.randomUUID(), date: x.date, name: String(x.name), load: x.load ?? "", sets: Number(x.sets) || 1, reps: Number(x.reps) || 1 }))
+
+function calculateForecast() {
+    const sorted = [...weights].sort(
+        (a, b) => a.date.localeCompare(b.date)
+    );
+
+    if (sorted.length < 2) return null;
+
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+
+    const days = (
+        new Date(last.date) - new Date(first.date)
+    ) / 86400000;
+
+    if (days < 7) return null;
+
+    const average =
+        (Number(last.value) - Number(first.value)) / days * 30;
+
+    return {
+        last: Number(last.value),
+        average,
+        estimate: Number(last.value) + average,
+        days
     };
-    saveData();
-    showToast("Cópia importada!");
-  } catch {
-    alert("Não foi possível importar. Escolhe um ficheiro de cópia válido.");
-  } finally {
-    event.target.value = "";
-  }
+}
+
+function render() {
+    const sorted = [...weights].sort(
+        (a, b) => a.date.localeCompare(b.date)
+    );
+
+    const last = sorted.at(-1);
+    const months = monthlyData();
+
+    $("latestWeight").textContent =
+        last ? last.value : "—";
+
+    $("weightCount").textContent = weights.length;
+    $("monthCount").textContent = months.length;
+
+    $("forecastLast").textContent =
+        last ? last.value + " kg" : "—";
+
+    const forecast = calculateForecast();
+
+    if (forecast) {
+        $("forecastWeight").textContent =
+            forecast.estimate.toFixed(1) + " kg";
+
+        $("forecastAverage").textContent =
+            forecast.average.toFixed(1) + " kg";
+
+        $("forecastExplanation").textContent =
+            "Tendência calculada com base nos teus registos.";
+    } else {
+        $("forecastWeight").textContent = "—";
+        $("forecastAverage").textContent = "—";
+
+        $("forecastExplanation").textContent =
+            "Precisas de pelo menos dois registos separados por 7 dias.";
+    }
+
+    $("weightRows").innerHTML = sorted
+        .slice().reverse().map(item => `
+            <tr>
+                <td>${item.date}</td>
+                <td>${item.value} kg</td>
+                <td>
+                    <button onclick="deleteWeight('${item.id}')">
+                        Apagar
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+
+    $("monthlyRows").innerHTML = months
+        .slice().reverse().map(item => `
+            <tr>
+                <td>${item.month}</td>
+                <td>${item.count}</td>
+                <td>${item.average.toFixed(1)} kg</td>
+            </tr>
+        `).join("");
+
+    renderAchievements();
+    renderCharts(sorted, months);
+}
+
+function deleteWeight(id) {
+    weights = weights.filter(item => item.id !== id);
+    save();
+}
+
+function renderAchievements() {
+    const milestones = [
+        [1, "🌱", "Primeiro registo"],
+        [5, "📘", "Cinco registos"],
+        [10, "🏅", "Dez registos"],
+        [20, "🏆", "Vinte registos"]
+    ];
+
+    $("achievements").innerHTML = milestones
+        .filter(item => weights.length >= item[0])
+        .map(item => `<p>${item[1]} ${item[2]}</p>`)
+        .join("") || "<p>Ainda não há conquistas.</p>";
+}
+
+function renderCharts(sorted, months) {
+    if (typeof Chart === "undefined") return;
+
+    if (weightChart) weightChart.destroy();
+
+    weightChart = new Chart($("weightChart"), {
+        type: "line",
+        data: {
+            labels: sorted.map(item => item.date),
+            datasets: [{
+                label: "Peso",
+                data: sorted.map(item => Number(item.value)),
+                borderColor: "#a3e635",
+                backgroundColor: "rgba(163,230,53,.12)",
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    if (yearChart) yearChart.destroy();
+
+    const year = new Date().getFullYear();
+
+    const labels = Array.from({length: 12}, (_, i) =>
+        new Date(year, i, 1).toLocaleDateString("pt-PT", {
+            month: "short"
+        })
+    );
+
+    const values = labels.map((_, i) => {
+        const key = `${year}-${String(i + 1).padStart(2, "0")}`;
+        const month = months.find(item => item.month === key);
+        return month ? month.average : null;
+    });
+
+    yearChart = new Chart($("yearChart"), {
+        type: "bar",
+        data: {
+            labels,
+            datasets: [{
+                label: "Média mensal",
+                data: values,
+                backgroundColor: "#a3e635"
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+
+$("weightForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    weights.push({
+        id: crypto.randomUUID(),
+        date: $("weightDate").value,
+        value: Number($("weightValue").value)
+    });
+
+    $("weightValue").value = "";
+    save();
 });
+
+$("exportBtn").addEventListener("click", () => {
+    const file = new Blob(
+        [JSON.stringify(weights, null, 2)],
+        {type: "application/json"}
+    );
+
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "fitness-backup.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+});
+
+$("importFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+        const imported = JSON.parse(await file.text());
+
+        if (!Array.isArray(imported)) {
+            throw new Error("Ficheiro inválido");
+        }
+
+        if (!confirm("Substituir os registos atuais?")) return;
+
+        weights = imported;
+        save();
+        alert("Cópia importada!");
+    } catch {
+        alert("Não foi possível importar o ficheiro.");
+    }
+
+    event.target.value = "";
+});
+
 render();
