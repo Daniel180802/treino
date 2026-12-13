@@ -2,134 +2,185 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Fitness Progress</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d0b">
+  <title>My Progress</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
 
-<header>
-    <h1>My Fitness <span>Progress</span></h1>
-    <div>
-        <button id="exportBtn">Exportar cópia</button>
-        <label for="importFile" class="import-btn">Importar cópia</label>
-        <input type="file" id="importFile" accept=".json" hidden>
+  <header class="topbar">
+    <a class="brand" href="#inicio"><span class="brand-icon">✦</span> MY<span>PROGRESS</span></a>
+    <div class="top-info">
+      <span id="currentDate"></span>
+      <span class="status-dot"></span>
+      <span>Os meus dados</span>
     </div>
-</header>
+  </header>
 
-<main>
-    <section class="hero">
-        <h2>O teu progresso começa aqui.</h2>
-        <p>Acompanha a tua evolução ao longo do tempo.</p>
-    </section>
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="side-label">MENU PRINCIPAL</p>
+      <a class="nav-link active" href="#inicio">⌂ <span>Visão geral</span></a>
+      <a class="nav-link" href="#peso">↗ <span>Registos</span></a>
+      <a class="nav-link" href="#graficos">▥ <span>Gráficos</span></a>
+      <a class="nav-link" href="#metas">◎ <span>Metas mensais</span></a>
+      <a class="nav-link" href="#conquistas">✧ <span>Conquistas</span></a>
+      <a class="nav-link" href="#historico">◷ <span>Histórico</span></a>
+      <div class="sidebar-bottom">
+        <p class="side-label">DADOS</p>
+        <button class="side-button" id="exportBtn">↓ Exportar cópia</button>
+        <label class="side-button file-label" for="importFile">↑ Importar cópia</label>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </aside>
 
-    <section class="stats">
-        <div class="card">
-            <h3>Último peso</h3>
-            <strong id="latestWeight">—</strong>
-            <span>kg</span>
+    <main>
+      <section id="inicio" class="welcome">
+        <div>
+          <p class="eyebrow">O TEU ESPAÇO DE PROGRESSO</p>
+          <h1>Olá! <span>Vamos acompanhar o teu progresso.</span></h1>
+          <p class="muted">Regista, observa e acompanha os teus dados ao longo do tempo.</p>
         </div>
+        <div class="welcome-symbol">✦</div>
+      </section>
 
-        <div class="card">
-            <h3>Total de registos</h3>
-            <strong id="weightCount">0</strong>
+      <section class="stats-grid">
+        <article class="stat-card float-card">
+          <div class="stat-top"><span>Último registo</span><span class="stat-icon">⚖</span></div>
+          <div class="stat-value" id="latestWeight">—</div>
+          <p class="stat-foot" id="latestDate">Ainda sem registos</p>
+        </article>
+        <article class="stat-card float-card">
+          <div class="stat-top"><span>Total de registos</span><span class="stat-icon">▤</span></div>
+          <div class="stat-value" id="totalEntries">0</div>
+          <p class="stat-foot">Registos guardados</p>
+        </article>
+        <article class="stat-card float-card">
+          <div class="stat-top"><span>Treinos este mês</span><span class="stat-icon">✧</span></div>
+          <div class="stat-value" id="monthWorkouts">0</div>
+          <p class="stat-foot">Dias assinalados no calendário</p>
+        </article>
+        <article class="stat-card float-card">
+          <div class="stat-top"><span>Meta mensal</span><span class="stat-icon">◎</span></div>
+          <div class="stat-value" id="goalProgress">0%</div>
+          <p class="stat-foot" id="goalFoot">Define a tua meta mensal</p>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel" id="peso">
+          <div class="panel-heading">
+            <div><p class="eyebrow">NOVO REGISTO</p><h2>Adicionar peso</h2></div>
+            <span class="panel-symbol">＋</span>
+          </div>
+          <form id="weightForm" class="form-grid">
+            <label>Peso (kg)
+              <input id="weightInput" type="number" min="1" max="500" step="0.1" placeholder="Ex.: 70.5" required>
+            </label>
+            <label>Data
+              <input id="weightDate" type="date" required>
+            </label>
+            <button class="primary-button full" type="submit">Guardar registo</button>
+          </form>
+          <p class="small-note">Os registos servem para acompanhar a evolução ao longo do tempo, sem metas obrigatórias de peso.</p>
+        </article>
+
+        <article class="panel forecast-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">ANÁLISE MATEMÁTICA</p><h2>Tendência de 30 dias</h2></div>
+            <span class="panel-symbol">↗</span>
+          </div>
+          <div class="forecast-value" id="forecastValue">—</div>
+          <p class="muted" id="forecastDescription">Adiciona registos em datas diferentes para calcular uma tendência.</p>
+          <div class="forecast-line"></div>
+          <p class="small-note">É uma extrapolação matemática dos registos anteriores, não uma previsão garantida nem uma meta.</p>
+        </article>
+      </section>
+
+      <section class="panel chart-panel" id="graficos">
+        <div class="panel-heading wrap-heading">
+          <div><p class="eyebrow">VISUALIZAÇÃO</p><h2>Evolução dos registos</h2></div>
+          <select id="chartRange" aria-label="Período do gráfico">
+            <option value="all">Todo o período</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="90">Últimos 90 dias</option>
+            <option value="365">Último ano</option>
+          </select>
         </div>
+        <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+      </section>
 
-        <div class="card">
-            <h3>Meses registados</h3>
-            <strong id="monthCount">0</strong>
+      <section class="panel" id="metas">
+        <div class="panel-heading wrap-heading">
+          <div><p class="eyebrow">CONSISTÊNCIA</p><h2>Meta mensal de treinos</h2></div>
+          <span class="month-label" id="monthLabel"></span>
         </div>
-    </section>
-
-    <section class="card">
-        <h2>Evolução do peso</h2>
-        <canvas id="weightChart"></canvas>
-    </section>
-
-    <section class="card">
-        <h2>Registar peso</h2>
-
-        <form id="weightForm">
-            <label>Data</label>
-            <input type="date" id="weightDate" required>
-
-            <label>Peso (kg)</label>
-            <input type="number" id="weightValue"
-                   step="0.1" min="1" required>
-
-            <button type="submit">Guardar registo</button>
-        </form>
-    </section>
-
-    <section class="card">
-        <h2>Previsão de evolução</h2>
-        <h3 id="forecastWeight">—</h3>
-        <p id="forecastExplanation">
-            Adiciona registos para calcular uma tendência.
-        </p>
-
-        <div class="forecast-info">
-            <p>Último peso: <strong id="forecastLast">—</strong></p>
-            <p>Variação média mensal:
-                <strong id="forecastAverage">—</strong>
-            </p>
+        <div class="goal-layout">
+          <div class="goal-progress">
+            <div class="progress-ring" id="progressRing">
+              <div><strong id="ringPercent">0%</strong><span>concluído</span></div>
+            </div>
+            <p id="goalSummary" class="muted">Escolhe uma meta para este mês.</p>
+          </div>
+          <div class="goal-controls">
+            <label for="monthlyGoal">Dias de ginásio pretendidos neste mês</label>
+            <div class="goal-input-row">
+              <input id="monthlyGoal" type="number" min="1" max="31" value="12">
+              <button id="saveGoal" class="primary-button">Guardar meta</button>
+            </div>
+            <p class="small-note">A meta é pessoal e pode ser alterada quando quiseres.</p>
+            <div class="calendar-heading">
+              <button id="prevMonth" class="icon-button" aria-label="Mês anterior">‹</button>
+              <strong id="calendarTitle"></strong>
+              <button id="nextMonth" class="icon-button" aria-label="Mês seguinte">›</button>
+            </div>
+            <div class="calendar" id="calendar"></div>
+            <p class="small-note">Seleciona um dia para marcar ou desmarcar um treino.</p>
+          </div>
         </div>
+      </section>
 
-        <small>
-            Estimativa matemática baseada nos registos anteriores,
-            não uma previsão garantida.
-        </small>
-    </section>
-
-    <section class="card">
-        <h2>Conquistas</h2>
-        <div id="achievements"></div>
-    </section>
-
-    <section class="card">
-        <h2>Evolução anual</h2>
-        <canvas id="yearChart"></canvas>
-    </section>
-
-    <section class="card">
-        <h2>Comparação mensal</h2>
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mês</th>
-                        <th>Registos</th>
-                        <th>Média</th>
-                    </tr>
-                </thead>
-                <tbody id="monthlyRows"></tbody>
-            </table>
+      <section class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">COMPARAÇÃO</p><h2>Resumo mensal</h2></div></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Mês</th><th>Registos</th><th>Dias de treino</th><th>Meta</th></tr></thead>
+            <tbody id="monthlyTable"><tr><td colspan="4" class="empty">Ainda não existem dados.</td></tr></tbody>
+          </table>
         </div>
-    </section>
+      </section>
 
-    <section class="card">
-        <h2>Histórico de peso</h2>
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Data</th>
-                        <th>Peso</th>
-                        <th>Ação</th>
-                    </tr>
-                </thead>
-                <tbody id="weightRows"></tbody>
-            </table>
+      <section class="panel" id="conquistas">
+        <div class="panel-heading"><div><p class="eyebrow">MARCOS PESSOAIS</p><h2>Conquistas</h2></div></div>
+        <div class="achievements-grid" id="achievements"></div>
+      </section>
+
+      <section class="panel" id="historico">
+        <div class="panel-heading wrap-heading">
+          <div><p class="eyebrow">OS TEUS DADOS</p><h2>Histórico de peso</h2></div>
+          <span class="muted" id="historyCount">0 registos</span>
         </div>
-    </section>
-</main>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Data</th><th>Peso</th><th>Ações</th></tr></thead>
+            <tbody id="historyTable"><tr><td colspan="3" class="empty">Ainda não existem registos.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
 
-<footer>
-    My Fitness Progress · Os teus dados, no teu dispositivo.
-</footer>
+      <footer>
+        <span>MY PROGRESS</span>
+        <span>Os teus dados ficam guardados neste navegador.</span>
+      </footer>
+    </main>
+  </div>
 
-<script src="app.js"></script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
 </body>
 </html>
